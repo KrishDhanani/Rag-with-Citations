@@ -1,4 +1,5 @@
 from hashlib import sha256
+from pathlib import Path
 from typing import List
 
 from langchain_community.vectorstores import Chroma
@@ -10,8 +11,8 @@ from src.ingestion.contextualizer import embedding_text
 
 
 class Vector_Database:
-    def __init__(self):
-        self.DIR = config.VECTOR_DB_DIR
+    def __init__(self, directory=None):
+        self.DIR = Path(directory) if directory is not None else config.VECTOR_DB_DIR
         self.embeddings = HuggingFaceEmbeddings(
             model_name=config.EMBEDDING_MODEL,
             encode_kwargs={"normalize_embeddings": True},

@@ -9,6 +9,7 @@ class DenseSearch:
 
     def __init__(self, collection=None, model=None):
         if collection is None:
+            config.require_vector_store()
             client = chromadb.PersistentClient(path=str(config.VECTOR_DB_DIR))
             collection = client.get_collection(config.COLLECTION_NAME)
         self.collection = collection

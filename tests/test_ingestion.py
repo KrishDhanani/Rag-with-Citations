@@ -36,17 +36,21 @@ def test_context_cannot_truncate_original_passage():
 
 
 def test_paragraphs_preserve_dialogue_and_overlap():
-    paragraphs = ["Harry asked a question.", '"A wand chooses its wizard," said Ollivander.',
+    paragraphs = ["Harry quietly asked Ollivander a rather difficult question.", '"A wand chooses its wizard," said Ollivander.',
                   "Harry picked up another wand."]
-    chunks = Chunking(80, 45).chunk_documents([doc("\n\n".join(paragraphs))])
+    counter = Chunking()
+    chunker = Chunking(counter.token_length("\n\n".join(paragraphs[:2])),
+                       counter.token_length(paragraphs[1]))
+    chunks = chunker.chunk_documents([doc("\n\n".join(paragraphs))])
     assert chunks[0].page_content == "\n\n".join(paragraphs[:2])
     assert chunks[1].page_content == "\n\n".join(paragraphs[1:])
-    assert all(len(c.page_content) <= 80 for c in chunks)
+    assert all(c.metadata["token_count"] <= chunker.chunk_size for c in chunks)
 
 
 def test_oversized_paragraph_and_page_metadata():
-    chunks = Chunking(80, 10).chunk_documents([doc("word " * 100), doc("Next page.", 2)])
-    assert all(len(c.page_content) <= 80 for c in chunks)
+    chunker = Chunking(80, 10)
+    chunks = chunker.chunk_documents([doc("word " * 100), doc("Next page.", 2)])
+    assert all(c.metadata["token_count"] <= 80 for c in chunks)
     assert len({c.metadata["chunk_id"] for c in chunks}) == len(chunks)
     assert chunks[-1].metadata["page"] == 2
     assert chunks[-1].metadata["section"] == "Chapter 1"
@@ -145,3 +149,18 @@ def test_storage_embeds_context_but_stores_original_and_removes_stale(monkeypatc
     assert "Harry visits Ollivander" in database.embeddings.embed_documents.call_args.args[0][0]
     assert store._collection.upsert.call_args.kwargs["documents"] == ["He tried another wand."]
     store.delete.assert_called_once_with(ids=["obsolete"])
+
+
+def test_token_dense_text_is_split_without_dropping_source():
+    import re
+    chunker = Chunking(chunk_overlap=0)
+    text = " ".join(["!? café 漢字 punctuation-heavy: x/y/z."] * 50)
+    chunks = chunker.chunk_documents([doc(text)])
+    assert len(chunks) > 1
+    assert all(c.metadata["token_count"] <= 180 for c in chunks)
+    assert re.sub(r"\s+", "", "".join(c.page_content for c in chunks)) == re.sub(r"\s+", "", text)
+    for chunk in chunks:
+        meta = {**chunk.metadata, "contextual_description": "A source-grounded scene description. " * 20}
+        indexed = embedding_text(chunk.page_content, meta, chunker.tokenizer, 256)
+        assert indexed.endswith(chunk.page_content)
+        assert len(chunker.tokenizer.encode(indexed, verbose=False)) <= 256

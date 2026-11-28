@@ -26,6 +26,7 @@ def tokenize(text):
 def load_chunks_from_chroma():
     """Read all chunks back from the vector store so BM25 and dense search
     work on exactly the same corpus."""
+    config.require_vector_store()
     client = chromadb.PersistentClient(path=str(config.VECTOR_DB_DIR))
     collection = client.get_collection(config.COLLECTION_NAME)
     data = collection.get(include=["documents", "metadatas"])
