@@ -176,8 +176,10 @@ PDF chapter bookmarks are stored as chapter and section metadata where available
 ### Paragraph chunks and contextual search
 
 Ingestion now preserves PDF text blocks as paragraphs, groups short paragraphs
-into chunks of up to 750 characters, and overlaps whole paragraphs up to 150
-characters. Oversized paragraphs use sentence/word splitting. Chunks stay within
+into chunks of up to 180 embedding-model tokens, and overlaps whole paragraphs
+up to 30 tokens. Oversized paragraphs use token-measured sentence/word splitting.
+The token budget leaves room for contextual phrases and special tokens within
+the embedding model's 256-token input limit. Chunks stay within
 one PDF page so citations retain exact page numbers.
 
 By default, local Ollama selects short context phrases for each page using that
