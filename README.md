@@ -1,6 +1,6 @@
 # RAG with Citations
 
-Local Harry Potter Q&A with citations to the original PDF pages. The current corpus contains only *Harry Potter and the Sorcerer's Stone*, so questions requiring later books should be refused.
+Local Harry Potter Q&A with citations to the original PDF pages. The active corpus is the seven clean, split books in `src/Data1`; its separate index is `src/NewVectorstore`. The previous PDFs in `src/Data` and their existing `src/Vectorstore` index are preserved.
 
 The pipeline searches paragraph chunks with dense embeddings and BM25, merges rankings with Reciprocal Rank Fusion, and reranks candidates with a cross-encoder. Cached, source-extracted page context enriches both search indexes. Local Ollama generates and verifies the answer; selected evidence paragraphs determine the citation text and page numbers.
 
@@ -32,6 +32,8 @@ Open the Ollama app, or run `ollama serve` in a separate terminal if the server 
 
 ```bash
 ollama pull qwen2.5:7b-instruct
+ollama pull qwen3:1.7b
+python -m scripts.ingest_data
 python -m scripts.ask
 ```
 
@@ -41,30 +43,55 @@ Type a question and press Enter. Type `exit` to quit. For a single question, run
 python -m scripts.ask "Who is Nicolas Flamel?"
 ```
 
-Flamel should return an answer with PDF citations. Try “What is Polyjuice Potion?” for an expected refusal on the current demo corpus. The demo uses the bundled Chroma index in `src/Vectorstore` and the example PDF in `src/Data`. It needs no OpenAI API key. The first run may download the retrieval models from Hugging Face. The CLI supports `--model` and `--threshold`. The default refusal cutoff of `0.5` is provisional.
+After indexing the new corpus, questions about later books, including Polyjuice
+Potion, can be answered when their supporting passages are retrieved. No OpenAI
+API key is needed. The first run may download retrieval models from Hugging Face.
+The CLI supports `--model` and `--threshold`; the `0.5` cutoff is provisional.
 
-The bundled index has been rebuilt with 829 paragraph chunks across 249
-text-bearing PDF pages. Start asking questions directly; ingestion is needed only
-when changing the corpus or indexing settings. Exit and restart the question
-session after updating code or rebuilding the index.
+## Separate corpus and vector store
+
+The defaults are paired deliberately:
+
+| Purpose | PDF directory | Vector store |
+| --- | --- | --- |
+| Active clean corpus | `src/Data1` | `src/NewVectorstore` |
+| Preserved previous corpus | `src/Data` | `src/Vectorstore` |
+
+From the repository root, run `python -m scripts.ingest_data` to build the new
+store, then `python -m scripts.ask` in a fresh session. The new store is not
+created until ingestion runs, and Q&A reports a missing index rather than silently
+using the legacy one. New vector-store files are ignored by Git.
+
+Explicit paths are also supported:
+
+```powershell
+python -m scripts.ingest_data --data-dir src/Data1 --vector-db-dir src/NewVectorstore
+python -m scripts.ask --data-dir src/Data1 --vector-db-dir src/NewVectorstore
+# Read the preserved old index with its own matching PDF files:
+python -m scripts.ask --data-dir src/Data --vector-db-dir src/Vectorstore
+```
+
+Do not point Data1 ingestion at the old Vectorstore: that combination is rejected
+to protect the previous index. Citation chapter lookup uses the selected PDF
+directory; page numbers refer to those split PDFs, not the old editions or the
+combined collection. Exit and restart Q&A after rebuilding an index.
 
 ## Checks and evaluation
 
 ```bash
 python -m pytest tests -q
 python -m scripts.eval_retrieval
-# Requires Ollama; checks answers and citation pages against the current Book 1 index.
-python -m scripts.check_answers
+# Live checks need gold answers/pages updated for the active PDF edition.
 ```
 
-Validation on this branch: **59 automated tests passed**, and all three live
-regression checks passed with `qwen2.5:7b-instruct`:
+Historical Book 1 validation before the corpus replacement: **59 automated tests
+passed**, and three live regression checks passed with `qwen2.5:7b-instruct`:
 
 | Question | Verified result |
 | --- | --- |
 | Who is Harry's mother? | Lily Potter; supporting PDF pages 42 and 10 |
 | What is Harry's wand made of? | Holly and phoenix feather; PDF page 67 |
-| What is Polyjuice Potion? | Refused because the current corpus lacks evidence |
+| What is Polyjuice Potion? | Refused on the historical Book 1-only corpus |
 
 These three live checks cover the reported regressions, not overall universe-wide
 accuracy. Mocked tests verify program behavior; they do not establish whether the
@@ -145,10 +172,10 @@ selected original text. Semantic support still depends on the verifier and needs
 evaluation beyond unit tests. These retrieval and generation changes do not
 require reindexing.
 
-Run `python -m scripts.check_answers` separately for live Ollama checks of Harry's
-mother, his wand materials and page citation, and the expected Book 1 Polyjuice
-refusal. This reads the existing index without running ingestion. The refusal
-expectation applies only to the current Book 1 corpus; update it if adding books.
+`scripts.check_answers` contains historical Book 1 gold answers and page numbers.
+Update those fixtures before using it with the new seven-book PDF edition;
+Polyjuice Potion is now answerable and page numbers have changed. Its old results
+are not evidence of accuracy on the new corpus.
 
 ## Team
 
@@ -161,7 +188,7 @@ expectation applies only to the current Book 1 corpus; update it if adding books
 
 ## Add more books
 
-Place each book in a separate PDF file in `src/Data`, with a distinct filename. Stop the interactive question session before indexing. From the repository root, run:
+Place each book in a separate PDF file in `src/Data1`, with a distinct filename. Stop the interactive question session before indexing. From the repository root, run:
 
 ```powershell
 ollama pull qwen3:1.7b
@@ -217,4 +244,4 @@ from the new chunking and embeddings.
 Run the focused checks with
 `python -m pytest tests/test_ingestion.py tests/test_retrieval.py tests/test_generation.py -q`.
 
-Only book 1 was present when this workflow was added. Supply the remaining six book files to index the full series. Expanding the corpus changes which questions are answerable, so relabel the evaluation set against the final corpus and rerun retrieval and refusal evaluation.
+All seven split books are available in `src/Data1`. Rebuild the separate new index when ready, then relabel evaluation questions and citation pages against these exact files. Correct extraction and token limits do not guarantee correct model answers; retrieval, citation support, and refusals still need evaluation.
