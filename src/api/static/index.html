@@ -201,7 +201,8 @@
   }
   .seal small { display: block; font: italic .62rem var(--fell); opacity: .8; }
   .seal b { font: 400 1.45rem var(--fell); }
-  .src-label { font: 400 .9rem var(--fell-sc); color: var(--ink-soft); margin: 2px 0 4px; }
+  .book-label { font: italic 400 1.05rem var(--fell); color: var(--wax); margin: 2px 0 0; }
+  .src-label { font: 400 .85rem var(--fell-sc); color: var(--ink-soft); margin: 0 0 4px; }
   .quote { margin: 0; font: italic 400 1.05rem/1.55 var(--garamond); color: var(--ink); }
   .quote::before { content: "“"; } .quote::after { content: "”"; }
 
@@ -382,22 +383,42 @@ function renderAnswer(text, pid) {
   return p;
 }
 
+// "4_Harry_Potter_and_the_Goblet_of_Fire_J_K_Rowling.pdf" -> {num: "4", title: "Harry Potter and the Goblet of Fire"}
+function bookInfo(documentName) {
+  let name = String(documentName || "").replace(/\.pdf$/i, "").replace(/_/g, " ");
+  const m = name.match(/^\s*(\d+)\s+(.*)$/);
+  const num = m ? m[1] : null;
+  if (m) name = m[2];
+  name = name.replace(/\b(J\s*K|J\.\s*K\.)\s*Rowling\b/gi, "").replace(/\s{2,}/g, " ").trim();
+  return { num, title: name || String(documentName || "") };
+}
+function chapterLabel(section) {
+  if (!section || /^general$/i.test(section)) return "";
+  return section.replace(/^CHAPTER/i, "Chapter").replace(/\s+-\s+/, " – ");
+}
+
 function answeredPage(q, data, pid) {
   const sources = data.citations.map(c => {
     const n = c.id.replace(/\D/g, "");
+    const book = bookInfo(c.document);
+    const chapter = chapterLabel(c.section);
     return el("div", { class: "src", id: `${pid}-s${n}` },
       el("div", { class: "seal", "aria-label": `Page ${c.page ?? "unknown"}` },
         el("span", {}, el("small", {}, "page"), el("b", {}, String(c.page ?? "–")))),
       el("div", {},
-        el("p", { class: "src-label" }, `Source ${n} · ${c.document}`),
+        el("p", { class: "book-label" }, book.num ? `Book ${book.num} · ${book.title}` : book.title),
+        el("p", { class: "src-label" }, [`Source ${n}`, chapter, `page ${c.page ?? "–"}`].filter(Boolean).join(" · ")),
         el("p", { class: "quote" }, c.snippet)));
   });
+  const books = [...new Set(data.citations.map(c => {
+    const b = bookInfo(c.document); return b.num ? `Book ${b.num}` : b.title;
+  }))];
   return el("article", { class: "page", id: pid },
     el("p", { class: "asked" }, q),
     renderAnswer(data.answer, pid),
     sources.length ? el("div", { class: "sources" }, sources) : "",
     el("p", { class: "colophon" },
-      `Answered from ${data.citations.length} ${data.citations.length === 1 ? "page" : "pages"} · ${modeName(data.mode)} · ${secs(data.latency_ms)}`));
+      `Answered from ${books.join(" and ") || "the book"} · ${data.citations.length} ${data.citations.length === 1 ? "page" : "pages"} · ${modeName(data.mode)} · ${secs(data.latency_ms)}`));
 }
 
 function blankPage(q, data, pid) {
