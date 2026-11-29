@@ -65,7 +65,7 @@ def run_system(pipeline, questions: list[dict], mode: str, threshold: float) -> 
     records = []
     for i, q in enumerate(questions, start=1):
         base = {k: q.get(k) for k in ("id", "question", "answerable", "gold_pages",
-                                      "gold_source", "category")}
+                                      "gold_source", "also_in", "category")}
         try:
             # full mode: the LLM answers every question, the threshold is applied
             # afterwards with decide() -> identical to the API for any threshold

@@ -142,3 +142,14 @@ def test_retrieval_ablation_includes_pages_sent_to_llm():
     assert result["pages sent to LLM"]["mrr@5"] == 1.0
     assert result["hybrid + rerank"]["mrr@5"] == 1.0
     assert result["dense"]["mrr@5"] == 0.5
+
+
+def test_also_in_counts_pages_in_other_books():
+    """An answer stated in another book counts when that book and page are listed."""
+    from src.evaluation.metrics import _matches_gold
+    record = {"gold_pages": [79], "gold_source": "3.pdf",
+              "also_in": [{"source": "7.pdf", "pages": [580]}]}
+    assert _matches_gold({"page": 79, "document": "3.pdf"}, record)
+    assert _matches_gold({"page": 580, "document": "7.pdf"}, record)
+    assert not _matches_gold({"page": 580, "document": "3.pdf"}, record)
+    assert not _matches_gold({"page": 79, "document": "7.pdf"}, record)

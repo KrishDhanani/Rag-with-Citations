@@ -15,7 +15,7 @@ VECTOR_DB_DIR = BASE_DIR / "NewVectorstore"
 COLLECTION_NAME = "rag_collection"
 
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-12-v2"
 CONTEXT_MODEL = os.getenv("CONTEXT_MODEL", "qwen3:1.7b")
 
 DENSE_TOP_K = 50      # candidates taken from vector search (12k chunks in 7 books)
