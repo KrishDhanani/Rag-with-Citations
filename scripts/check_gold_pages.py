@@ -62,6 +62,16 @@ def check(question, data_dir, show):
     for term in terms:
         if not any(1 <= p <= len(texts) and re.search(term, texts[p - 1], re.IGNORECASE) for p in pages):
             missing.append(term)
+    # pages in other books (also_in) must contain every answer term themselves
+    for ref in question.get("also_in") or []:
+        other = data_dir / ref["source"]
+        if not other.is_file():
+            return "SKIP", f"PDF not found: {other}"
+        other_texts = page_texts(other)
+        for p in ref["pages"]:
+            if not (1 <= p <= len(other_texts)
+                    and all(re.search(t, other_texts[p - 1], re.IGNORECASE) for t in terms)):
+                missing.append(f"{ref['source'][:2]}p.{p}")
     if not missing:
         detail = ""
         if show:

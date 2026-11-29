@@ -1,11 +1,14 @@
 import re
 import sys
 
+from rank_bm25 import BM25Okapi
+
 from src import config
 from src.retrieval.dense_search import DenseSearch
 from src.retrieval.sparse_search import SparseSearch
 from src.retrieval.hybrid_fusion import reciprocal_rank_fusion
 from src.retrieval.reranker import Reranker
+from src.retrieval.sparse_search import tokenize
 
 
 def make_snippet(text, max_chars=200):
@@ -70,6 +73,43 @@ class RetrievalEngine:
                 self.pages.setdefault((meta["source"], meta["page"]), []).append(chunk)
         for page_chunks in self.pages.values():
             page_chunks.sort(key=lambda item: item["metadata"]["chunk_index"])
+        # Search local scenes as well as individual chunks. A named entity can
+        # appear on one page while its action is described on the next page.
+        self.scene_keys = list(self.pages)
+        self.page_texts = {
+            key: "\n\n".join(dict.fromkeys(
+                p for chunk in chunks for p in chunk["text"].split("\n\n")
+            )) for key, chunks in self.pages.items()
+        }
+        scenes = []
+        for source, page in self.scene_keys:
+            section = self.pages[(source, page)][0]["metadata"].get("section")
+            neighbors = [self.page_texts[(source, number)]
+                         for number in (page - 1, page, page + 1)
+                         if (source, number) in self.pages
+                         and self.pages[(source, number)][0]["metadata"].get("section") == section]
+            scenes.append(tokenize("\n".join(neighbors)))
+        self.scene_bm25 = BM25Okapi(scenes) if scenes else None
+
+    def _scene_candidates(self, query, limit):
+        """Recover passages whose identifying terms are on neighboring pages."""
+        if self.scene_bm25 is None:
+            return []
+        tokens = tokenize(query)
+        if not tokens:
+            return []
+        scores = self.scene_bm25.get_scores(tokens)
+        chunk_scores = self.sparse.bm25.get_scores(tokens)
+        by_id = {chunk["chunk_id"]: float(score)
+                 for chunk, score in zip(self.sparse.chunks, chunk_scores)}
+        candidates = []
+        for index in sorted(range(len(scores)), key=lambda i: scores[i], reverse=True):
+            if scores[index] <= 0 or len(candidates) >= limit:
+                break
+            key = self.scene_keys[index]
+            chunk = max(self.pages[key], key=lambda c: by_id.get(c["chunk_id"], 0))
+            candidates.append({**chunk, "scene_score": float(scores[index])})
+        return candidates
 
     def _search_queries(self, queries):
         """Fuse query variants without discarding the original question."""
@@ -103,11 +143,21 @@ class RetrievalEngine:
         if not query or top_k <= 0:
             return {"query": query, "chunks": [], "context": "", "top_score": 0.0}
         fused = self._search_queries([query])
+        # Rank more than top_k candidates: page expansion merges chunks from the
+        # same page, so the next-best pages refill the slots and the generator
+        # still receives top_k different pages.
         if use_reranker:
-            initial = self.reranker.rerank(query, fused[:config.RERANK_TOP_N], top_k)
+            # Reserve a small part of the existing budget for scene matches;
+            # otherwise chunk-level fusion can discard them before reranking.
+            scene_limit = min(10, config.RERANK_TOP_N // 5)
+            scenes = self._scene_candidates(query, scene_limit)
+            scene_ids = {item["chunk_id"] for item in scenes}
+            candidates = [item for item in fused if item["chunk_id"] not in scene_ids]
+            candidates = candidates[:config.RERANK_TOP_N - len(scenes)] + scenes
+            ranked = self.reranker.rerank(query, candidates, config.RERANK_TOP_N)
         else:
-            initial = fused[:top_k]
-        selected = self._expand_pages(initial)
+            ranked = fused[:config.RERANK_TOP_N]
+        selected = self._expand_pages(ranked)[:top_k]
         chunks = tag_citations(selected)
         return {"query": query, "chunks": chunks, "context": build_context(chunks),
                 "top_score": chunks[0].get("confidence") if chunks else 0.0}
