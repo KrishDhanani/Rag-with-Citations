@@ -41,7 +41,11 @@ def _ratio(num: int, den: int) -> float | None:
 
 def _matches_gold(item: dict, record: dict) -> bool:
     """A cited/retrieved passage counts as correct when it is on a gold page
-    (and, if gold_source is set, in the gold document)."""
+    (and, if gold_source is set, in the gold document). Answers that are also
+    stated in other books are listed in "also_in": [{"source", "pages"}]."""
+    for ref in record.get("also_in") or []:
+        if item.get("document") == ref.get("source") and item.get("page") in set(ref.get("pages") or []):
+            return True
     gold_pages = set(record.get("gold_pages") or [])
     if item.get("page") not in gold_pages:
         return False
