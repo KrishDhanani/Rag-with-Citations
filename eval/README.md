@@ -1,6 +1,6 @@
-# Evaluation
+# Quill and Queries: the examination ledger
 
-The current seven-book dataset contains **59 questions: 39 answerable and 20 unanswerable**. It is stored in `questions.jsonl`, with one JSON object per line.
+Every quill needs an examination. The current seven-book dataset contains **59 questions: 39 answerable and 20 unanswerable**. It is stored in `questions.jsonl`, with one JSON object per line.
 
 ## Question fields
 
@@ -51,7 +51,7 @@ Results are written to `eval/results/<timestamp>/`:
 
 Use all raw outputs for a complete answer review. The latest retained baseline is [2026-11-29_19-28](results/2026-11-29_19-28/summary.md).
 
-## Metrics
+## Read the scorecard
 
 - Refusal rate: refused unanswerable questions divided by all unanswerable questions.
 - False-refusal rate: refused answerable questions divided by all answerable questions.
