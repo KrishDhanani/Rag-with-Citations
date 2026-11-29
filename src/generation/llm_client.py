@@ -158,6 +158,7 @@ class LLMClient:
                     {"role": "user", "content": user},
                 ],
                 "format": "json",
+                "think": False,
                 "stream": False,
                 "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 512},
             },
