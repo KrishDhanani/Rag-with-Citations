@@ -160,22 +160,29 @@ result = generator.generate(retriever.retrieve("Who is Nicolas Flamel?"))
 
 The result contains `answer`, `status` (`answered` or `refused`), and `citations`. Each citation includes its ID, document, PDF page, section, and snippet. Refusals return an empty citation list.
 
-Relationship retrieval keeps the original question alongside the broader parent
-query. Name-based follow-up passages supplement the original evidence and are
-reranked together; the refusal score comes from the final selected passage.
-Family name hints come from explicit parent/child constructions in source pages;
-pairs of siblings sharing a surname are not treated as parents. The existing
-verification call selects original paragraph IDs instead of rewriting quotations.
-The application maps those IDs to exact text and source pages, attaches citation
-labels, and rejects unknown IDs and answer rewrites. Citation snippets show the
-selected original text. Semantic support still depends on the verifier and needs
-evaluation beyond unit tests. These retrieval and generation changes do not
-require reindexing.
+Retrieval uses dense search and BM25, combines their rankings, and reranks the
+candidates against the original question. Selected chunks include their original
+page context. Entity/alias follow-up searches are disabled. Citation support still
+depends on the model and needs evaluation beyond unit tests. No reindexing is required.
 
 `scripts.check_answers` contains historical Book 1 gold answers and page numbers.
 Update those fixtures before using it with the new seven-book PDF edition;
 Polyjuice Potion is now answerable and page numbers have changed. Its old results
 are not evidence of accuracy on the new corpus.
+
+The default `RAG_VERIFY=single` uses one LLM call: the model selects original
+paragraph IDs and writes up to three short claims. Code validates each ID and maps
+each claim to original text and pages, without a second verification call.
+Short source quotes and inline paragraph IDs are also accepted without a retry.
+Whether a paragraph supports a claim still depends on the model's judgment; these
+structural checks do not prove semantic support. `RAG_VERIFY=always` retains the
+slower second-call verifier. `fallback` and `off` retain the legacy quote checks.
+If you previously set `RAG_VERIFY` in PowerShell, use `$env:RAG_VERIFY = "single"`
+before restarting Q&A to select the faster path.
+Inline paragraph references are mapped to citation labels only when they identify
+selected, valid evidence paragraphs. Retrieval has no character-specific query expansion.
+Search uses 20 dense and 20 BM25 results, reranks at most 20 candidates, and
+retains up to 5 chunks. There is no entity/alias expansion or second retrieval pass.
 
 ## Team
 
