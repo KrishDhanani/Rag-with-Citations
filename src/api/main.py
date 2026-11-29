@@ -1,14 +1,4 @@
-"""
-FastAPI entry point.
-
-Run from the repo root (Ollama must be running):
-    python -m uvicorn src.api.main:app --reload
-Then open http://127.0.0.1:8000/ (question page) or http://127.0.0.1:8000/docs
-
-Settings (environment variables, optional):
-    RAG_LLM_MODEL           Ollama model, default qwen2.5:7b-instruct
-    RAG_REFUSAL_THRESHOLD   reranker confidence below which we refuse, default 0.5
-"""
+"""Serve the question interface and RAG API."""
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -23,8 +13,6 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Load the models once at startup, not on every request.
-    # Tests put a fake pipeline on app.state before starting, so nothing is loaded.
     if getattr(app.state, "pipeline", None) is None:
         from src.api.pipeline import build_pipeline
         try:
