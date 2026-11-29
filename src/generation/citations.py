@@ -54,6 +54,24 @@ def resolve_evidence(verdict, options):
     answer = verdict.get("answer")
     if not isinstance(answer, str):
         return {}
+    # Models sometimes put paragraph IDs inline as [2:p3] or [2]:p3.
+    # Accept only aliases for selected, real evidence; unknown IDs stay invalid.
+    selected = set(ids)
+    invalid = False
+    def paragraph_label(match):
+        nonlocal invalid
+        key = f"[{match[1]}]:p{match[2] or match[3]}"
+        if key not in selected:
+            invalid = True
+            return match[0]
+        return options[key]["citation_id"]
+    paragraph_ref = r"\[\d+(?::p\d+\]|\]:p\d+)"
+    # Separators in a list of evidence IDs are citation syntax, not answer prose.
+    answer = re.sub(r"(" + paragraph_ref + r")\s*[,;]\s*(?=" + paragraph_ref + r")",
+                    r"\1 ", answer)
+    answer = re.sub(r"\[(\d+)(?::p(\d+)\]|\]:p(\d+))", paragraph_label, answer)
+    if invalid:
+        return {}
     # Citation-to-page mapping comes from source paragraph IDs, not model memory.
     answer = re.sub(r"\s+([.,;:!?])", r"\1", re.sub(r"\[[0-9]+\]", "", normalize_citations(answer)))
     answer = " ".join(answer.split())

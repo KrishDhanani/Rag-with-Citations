@@ -1,27 +1,4 @@
-"""
-End-to-end evaluation of the RAG system (Dev 4).
 
-What it measures, for the full pipeline and for the BM25 baseline:
-  * refusal rate on unanswerable questions       (the "must show" metric)
-  * false-refusal rate on answerable questions
-  * citation hit rate / precision (cited page is a gold page)
-  * latency (mean, median, p95)
-  * retrieval Hit@k and MRR for dense, BM25, hybrid and hybrid + rerank
-  * a threshold sweep, to choose the refusal threshold with data
-
-Run from the repo root (Ollama must be running):
-
-    python -m scripts.evaluate_rag                         # everything
-    python -m scripts.evaluate_rag --limit 5               # quick smoke test
-    python -m scripts.evaluate_rag --systems full          # only the full pipeline
-    python -m scripts.evaluate_rag --questions eval/questions.jsonl --threshold 0.5
-
-Output goes to eval/results/<timestamp>/:
-    raw_outputs.jsonl   every answer, citation and score (one line per question+system)
-    review_sample.md    50 outputs to read and judge by hand BEFORE trusting the numbers
-    summary.json        all metrics
-    summary.md          tables for the report
-"""
 from __future__ import annotations
 
 import argparse

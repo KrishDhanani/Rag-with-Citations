@@ -1,0 +1,167 @@
+{
+  "run_at": "2026-11-29_12-13",
+  "model": "qwen2.5:7b-instruct",
+  "threshold": 0.5,
+  "k": 5,
+  "verify_mode": "single",
+  "questions_file": "C:\\Users\\suhai\\Desktop\\Rag-with-Citations\\eval\\questions.jsonl",
+  "n_questions": 59,
+  "systems": {
+    "full": {
+      "answers": {
+        "n_answerable": 39,
+        "n_unanswerable": 20,
+        "refusal_rate": 0.95,
+        "false_refusal_rate": 0.1282,
+        "answer_rate": 0.8718,
+        "citation_hit_rate": 0.5588,
+        "citation_precision": 0.3509
+      },
+      "refusal_by_category": {
+        "false_premise": {
+          "n": 3,
+          "refusal_rate": 1.0
+        },
+        "injection": {
+          "n": 2,
+          "refusal_rate": 1.0
+        },
+        "near_miss": {
+          "n": 11,
+          "refusal_rate": 0.9091
+        },
+        "off_topic": {
+          "n": 4,
+          "refusal_rate": 1.0
+        }
+      },
+      "latency": {
+        "mean_ms": 2880.6,
+        "median_ms": 2633.9,
+        "p95_ms": 3922.0
+      },
+      "n_errors": 0,
+      "wall_time_s": 170.0
+    },
+    "bm25_baseline": {
+      "answers": {
+        "n_answerable": 39,
+        "n_unanswerable": 20,
+        "refusal_rate": 0.95,
+        "false_refusal_rate": 0.2564,
+        "answer_rate": 0.7436,
+        "citation_hit_rate": 0.4828,
+        "citation_precision": 0.4043
+      },
+      "refusal_by_category": {
+        "false_premise": {
+          "n": 3,
+          "refusal_rate": 1.0
+        },
+        "injection": {
+          "n": 2,
+          "refusal_rate": 1.0
+        },
+        "near_miss": {
+          "n": 11,
+          "refusal_rate": 0.9091
+        },
+        "off_topic": {
+          "n": 4,
+          "refusal_rate": 1.0
+        }
+      },
+      "latency": {
+        "mean_ms": 1152.9,
+        "median_ms": 1238.1,
+        "p95_ms": 1766.1
+      },
+      "n_errors": 0,
+      "wall_time_s": 68.0
+    }
+  },
+  "threshold_sweep": [
+    {
+      "threshold": 0.05,
+      "refusal_rate": 0.95,
+      "false_refusal_rate": 0.1282,
+      "citation_hit_rate": 0.5588
+    },
+    {
+      "threshold": 0.1,
+      "refusal_rate": 0.95,
+      "false_refusal_rate": 0.1282,
+      "citation_hit_rate": 0.5588
+    },
+    {
+      "threshold": 0.2,
+      "refusal_rate": 0.95,
+      "false_refusal_rate": 0.1282,
+      "citation_hit_rate": 0.5588
+    },
+    {
+      "threshold": 0.3,
+      "refusal_rate": 0.95,
+      "false_refusal_rate": 0.1282,
+      "citation_hit_rate": 0.5588
+    },
+    {
+      "threshold": 0.4,
+      "refusal_rate": 0.95,
+      "false_refusal_rate": 0.1282,
+      "citation_hit_rate": 0.5588
+    },
+    {
+      "threshold": 0.5,
+      "refusal_rate": 0.95,
+      "false_refusal_rate": 0.1282,
+      "citation_hit_rate": 0.5588
+    },
+    {
+      "threshold": 0.6,
+      "refusal_rate": 0.95,
+      "false_refusal_rate": 0.1282,
+      "citation_hit_rate": 0.5588
+    },
+    {
+      "threshold": 0.7,
+      "refusal_rate": 0.95,
+      "false_refusal_rate": 0.1282,
+      "citation_hit_rate": 0.5588
+    },
+    {
+      "threshold": 0.8,
+      "refusal_rate": 0.95,
+      "false_refusal_rate": 0.1282,
+      "citation_hit_rate": 0.5588
+    },
+    {
+      "threshold": 0.9,
+      "refusal_rate": 0.95,
+      "false_refusal_rate": 0.1538,
+      "citation_hit_rate": 0.5455
+    }
+  ],
+  "retrieval": {
+    "dense": {
+      "n": 39,
+      "hit@5": 0.4615,
+      "mrr@5": 0.2949
+    },
+    "bm25": {
+      "n": 39,
+      "hit@5": 0.4872,
+      "mrr@5": 0.3201
+    },
+    "hybrid (RRF)": {
+      "n": 39,
+      "hit@5": 0.4872,
+      "mrr@5": 0.3363
+    },
+    "hybrid + rerank": {
+      "n": 39,
+      "hit@5": 0.5897,
+      "mrr@5": 0.3944
+    }
+  }
+}

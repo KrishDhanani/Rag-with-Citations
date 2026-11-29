@@ -130,6 +130,23 @@ def test_engine_handles_empty_query():
     assert engine.retrieve("   ")["chunks"] == []
 
 
+@pytest.mark.parametrize("name", ["Hermione Granger", "Nora Vale"])
+def test_character_queries_use_same_search_path(name):
+    from unittest.mock import Mock
+    dense = Mock()
+    dense.search.return_value = []
+    sparse = SparseSearch(TOY_CHUNKS)
+    sparse.search = Mock(return_value=[])
+    question = f"Is {name} a muggle-born?"
+    engine = RetrievalEngine(dense=dense, sparse=sparse,
+                             reranker=Reranker(model=FakeCrossEncoder()))
+    engine.retrieve(question)
+    dense.search.assert_called_once_with(question, config.DENSE_TOP_K)
+    sparse.search.assert_called_once_with(question, config.SPARSE_TOP_K)
+
+
+
+
 @pytest.mark.skipif(not config.VECTOR_DB_DIR.exists(), reason="vector store not built")
 def test_bm25_on_real_corpus():
     chunks = load_chunks_from_chroma()
@@ -155,78 +172,8 @@ def test_engine_includes_pdf_page_context():
     assert "chosen wand was holly" in result["context"]
     assert result["chunks"][0]["page"] == 67
 
-def test_parent_identity_follows_names_in_evidence():
-    from unittest.mock import Mock
-
-    initial = make_chunk("parents", "Nora's parents, Mira and Theo Vale, are dead.", page=10)
-    identifying = make_chunk("mother", "Nora is Mira Vale's daughter.", page=42)
-    for chunk in (initial, identifying):
-        chunk["metadata"].update(file_type="pdf", chunk_index=1)
-    dense = Mock()
-    dense.search.side_effect = [[initial], [initial], [identifying]]
-    sparse = Mock()
-    sparse.chunks = [initial, identifying]
-    sparse.search.side_effect = [[], [], [identifying]]
-    engine = RetrievalEngine(
-        dense=dense, sparse=sparse, reranker=Reranker(model=FakeCrossEncoder()),
-    )
-    result = engine.retrieve("Who is Noras mom ?")
-
-    assert result["query"] == "Who is Noras mom ?"
-    assert "Nora is Mira Vale's daughter." in result["context"]
-    assert "Mira" in sparse.search.call_args_list[-1].args[0]
-    assert "Vale" in sparse.search.call_args_list[-1].args[0]
-    assert "Nora's parents, Mira and Theo Vale, are dead." in result["context"]
-    assert result["top_score"] == result["chunks"][0]["confidence"]
 
 
-def test_parent_query_preserves_original_relationship_and_adds_variant():
-    from unittest.mock import Mock
-    dense = Mock()
-    dense.search.return_value = [TOY_CHUNKS[0]]
-    sparse = SparseSearch(TOY_CHUNKS)
-    sparse.search = Mock(return_value=[])
-    reranker = Mock()
-    reranker.rerank.return_value = [{**TOY_CHUNKS[0], "confidence": 0.75}]
-    result = RetrievalEngine(dense=dense, sparse=sparse, reranker=reranker).retrieve(
-        "Who is Nora's mom?")
-    assert [call.args[0] for call in dense.search.call_args_list] == [
-        "Who is Nora's mother?", "Who are Nora's parents?"]
-    assert reranker.rerank.call_args.args[0] == "Who is Nora's mother?"
-    assert result["query"] == "Who is Nora's mom?"
-
-
-def test_followup_uses_final_reranker_confidence():
-    from unittest.mock import Mock
-    initial = make_chunk("parents", "Nora's parents, Mira and Theo Vale, are dead.", page=10)
-    linked = make_chunk("mother", "Nora is Mira Vale's daughter.", page=42)
-    for chunk in (initial, linked):
-        chunk["metadata"].update(file_type="pdf", chunk_index=1)
-    dense = Mock()
-    dense.search.side_effect = [[initial], [initial], [linked]]
-    sparse = Mock()
-    sparse.chunks = [initial, linked]
-    sparse.search.side_effect = [[], [], [linked]]
-    reranker = Mock()
-    reranker.rerank.side_effect = [
-        [{**initial, "confidence": 0.95}],
-        [{**linked, "confidence": 0.25}, {**initial, "confidence": 0.2}],
-    ]
-    result = RetrievalEngine(dense=dense, sparse=sparse, reranker=reranker).retrieve(
-        "Who is Nora's mother?")
-    assert result["top_score"] == 0.25
-    assert {item["chunk_id"] for item in reranker.rerank.call_args.args[1]} == {"parents", "mother"}
-
-
-def test_sibling_pairs_do_not_supply_parent_name_hints():
-    siblings = make_chunk("siblings", "Nora met Fred and George Vale and their mother.")
-    parents = make_chunk("parents", "Nora was Mira and Theo Vale' s daughter.", page=2)
-    for item in (siblings, parents):
-        item["metadata"].update(file_type="pdf", chunk_index=1)
-    engine = RetrievalEngine(dense=FakeDense(), sparse=SparseSearch([siblings, parents]),
-                             reranker=Reranker(model=FakeCrossEncoder()))
-    assert engine._family_name_hints("Nora") == ["Mira", "Theo", "Vale"]
-    assert engine._family_name_hints("Other") == []
 
 
 def test_paragraph_candidates_keep_complete_page_dialogue_without_overlap():

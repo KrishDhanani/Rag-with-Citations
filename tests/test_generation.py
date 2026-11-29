@@ -93,7 +93,8 @@ def test_generator_refuses_unusable_model_output(retrieval_result, response):
     ('{"supported": "true"}', "refused"),
     ('invalid JSON', "refused"),
 ])
-def test_llm_client_checks_draft_support(verdict, expected_status):
+def test_llm_client_checks_draft_support(verdict, expected_status, monkeypatch):
+    monkeypatch.setenv("RAG_VERIFY", "always")
     import json
     from src.generation.llm_client import LLMClient
 
@@ -109,7 +110,8 @@ def test_llm_client_checks_draft_support(verdict, expected_status):
     assert client._chat.call_count == 2
 
 
-def test_verifier_can_repair_citation_without_changing_answer():
+def test_verifier_can_repair_citation_without_changing_answer(monkeypatch):
+    monkeypatch.setenv("RAG_VERIFY", "always")
     import json
     from src.generation.llm_client import LLMClient
     client = LLMClient("test-model")
@@ -176,6 +178,28 @@ def test_paragraph_selection_assigns_actual_source_page():
 def test_unknown_paragraph_id_is_rejected():
     from src.generation.citations import resolve_evidence
     assert resolve_evidence({"supported": True, "answer": "A fact.", "evidence_ids": ["[9]:p1"]}, {}) == {}
+
+
+@pytest.mark.parametrize("reference", ["[2:p1]", "[2]:p1", "[2]:p1, [2]:p1"])
+def test_inline_paragraph_reference_is_mapped_to_selected_source(reference):
+    from src.generation.citations import evidence_options, resolve_evidence, verified_answer
+    passages = {"[2]": "The three objects are a wand, a stone, and a cloak."}
+    draft = "The objects are a wand, a stone, and a cloak."
+    verdict = resolve_evidence({
+        "supported": True,
+        "answer": f"The objects are a wand, a stone, and a cloak {reference}.",
+        "evidence_ids": ["[2]:p1"],
+    }, evidence_options(passages))
+    assert verified_answer(draft, verdict, passages) == (
+        "The objects are a wand, a stone, and a cloak [2].")
+
+
+@pytest.mark.parametrize("reference", ["[2:p2]", "[2]:p2"])
+def test_inline_paragraph_reference_must_be_selected_evidence(reference):
+    from src.generation.citations import evidence_options, resolve_evidence
+    options = evidence_options({"[2]": "A fact.\n\nAnother fact."})
+    assert resolve_evidence({"supported": True, "answer": f"A fact {reference}.",
+                             "evidence_ids": ["[2]:p1"]}, options) == {}
 
 
 def test_missing_inline_citations_are_derived_from_verified_evidence():
