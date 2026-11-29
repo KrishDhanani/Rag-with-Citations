@@ -25,7 +25,6 @@ REQUIRED_FIELDS = {"id", "question", "answerable"}
 REFUSAL_TEXT = "(refused: retrieval score below threshold)"
 
 
-# ---- question set -----------------------------------------------------------
 def load_questions(path: Path) -> list[dict]:
     questions, seen = [], set()
     with open(path, encoding="utf-8") as f:
@@ -60,7 +59,6 @@ def balanced_subset(questions: list[dict], n: int) -> list[dict]:
     return picked
 
 
-# ---- running the systems ----------------------------------------------------
 def run_system(pipeline, questions: list[dict], mode: str, threshold: float) -> list[dict]:
     records = []
     for i, q in enumerate(questions, start=1):
@@ -122,7 +120,6 @@ def run_retrieval_ablation(pipeline, questions: list[dict], k: int) -> dict:
     return results
 
 
-# ---- reports -----------------------------------------------------------------
 def fmt(value) -> str:
     if value is None:
         return "–"
@@ -201,7 +198,6 @@ def write_summary_md(summary: dict, path: Path):
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
-# ---- main ----------------------------------------------------------------------
 def main(argv=None):
     from src.api.pipeline import DEFAULT_MODEL, DEFAULT_THRESHOLD, MODES
     from src.generation.llm_client import verify_mode

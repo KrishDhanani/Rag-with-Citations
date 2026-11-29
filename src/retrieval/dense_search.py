@@ -18,9 +18,7 @@ class DenseSearch:
     def search(self, query, top_k=config.DENSE_TOP_K):
         query_vec = self.model.encode(query, normalize_embeddings=True).tolist()
 
-        # The collection currently holds every chunk twice (ingestion was run
-        # two times), so we ask for more results and drop repeated chunk_ids.
-        # ask for extra results to account for duplicated chunks in the DB
+        # Overfetch to tolerate duplicate records in older indexes.
         n = min(top_k * 3, self.collection.count())
         res = self.collection.query(
             query_embeddings=[query_vec],

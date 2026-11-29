@@ -10,8 +10,7 @@ MODES = ("full", "bm25_baseline")
 
 DEFAULT_MODEL = os.getenv("RAG_LLM_MODEL", "qwen2.5:7b-instruct")
 DEFAULT_THRESHOLD = float(os.getenv("RAG_REFUSAL_THRESHOLD", "0.4"))
-# Threshold used when we want the LLM decision for every question
-# (see RAGPipeline.ask(..., apply_threshold=False)). Must be > 0 for Dev 3's check.
+# Positive near-zero threshold for collecting LLM decisions during evaluation.
 _NO_THRESHOLD = 1e-9
 
 
@@ -42,10 +41,7 @@ def _retrieved_view(chunks: list[dict]) -> list[dict]:
 class RAGPipeline:
     def __init__(self, retriever, generator_factory: Callable[[float], object],
                  *, threshold: float = DEFAULT_THRESHOLD, bm25_top_k: int | None = None):
-        """
-        retriever          a Dev 2 RetrievalEngine (or a fake with the same interface)
-        generator_factory  threshold -> Dev 3 GenerationEngine
-        """
+        """Share retrieval across generators configured with different thresholds."""
         self.retriever = retriever
         self.threshold = threshold
         self._make_generator = generator_factory
@@ -53,7 +49,6 @@ class RAGPipeline:
         self._generator_no_threshold = None
         self.bm25_top_k = bm25_top_k
 
-    # ---- retrieval -----------------------------------------------------
     def _retrieve_bm25(self, question: str) -> dict:
         from src import config
         from src.retrieval.retriever import build_context, tag_citations
@@ -65,7 +60,7 @@ class RAGPipeline:
             "query": question.strip(),
             "chunks": chunks,
             "context": build_context(chunks),
-            # No calibrated score for BM25. A score of 1.0 lets Dev 3's threshold
+            # No calibrated score for BM25. A score of 1.0 lets the threshold
             # check pass, so only the LLM (and an empty BM25 result) can refuse.
             "top_score": 1.0 if chunks else 0.0,
         }
@@ -77,7 +72,6 @@ class RAGPipeline:
             return self._retrieve_bm25(question)
         return self.retriever.retrieve(question)
 
-    # ---- full question ---------------------------------------------------
     def ask(self, question: str, mode: str = "full", *, apply_threshold: bool = True) -> AskResult:
         """
         apply_threshold=False is for the evaluation: the LLM answers every

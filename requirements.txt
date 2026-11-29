@@ -9,7 +9,6 @@ python-dotenv
 langchain
 langchain-community
 langchain-openai
-sentence-transformers
 pypdf
 pymupdf
 langchain-huggingface

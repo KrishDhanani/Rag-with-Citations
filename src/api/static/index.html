@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Answering Book</title>
+<title>Quill &amp; Query</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
 <style>
   :root {
-    --night: #120D0A;         /* the library around the book */
+    --night: #120D0A;
     --leather: #2B1A12;
     --parchment: #EAD9B5;
     --parchment-deep: #D9C193;
     --ink: #2A1C12;
     --ink-soft: #5B4532;
-    --wax: #7A1F2B;           /* seals, ribbons, focus */
-    --gold: #D7A54A;          /* candlelight, gilt edges */
+    --wax: #7A1F2B;
+    --gold: #D7A54A;
     --fell: "IM Fell English", "EB Garamond", Georgia, serif;
     --fell-sc: "IM Fell English SC", "IM Fell English", Georgia, serif;
     --garamond: "EB Garamond", Georgia, serif;
@@ -34,7 +34,7 @@
     overflow-x: hidden;
   }
 
-  /* drifting motes of dust in the candlelight */
+
   .motes { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
   .motes i {
     position: absolute; bottom: -10px; width: 3px; height: 3px; border-radius: 50%;
@@ -50,12 +50,12 @@
 
   main { position: relative; max-width: 820px; margin: 0 auto; padding: 64px 22px 96px; }
 
-  /* ---------- the book's title page ---------- */
+
   header { text-align: center; margin-bottom: 40px; }
   .candle {
     width: 14px; height: 30px; margin: 0 auto 18px; position: relative;
   }
-  .candle::before {               /* flame */
+  .candle::before {
     content: ""; position: absolute; left: 1px; top: 0; width: 12px; height: 20px;
     border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
     background: radial-gradient(circle at 50% 70%, #FFF3C4 0 25%, var(--gold) 55%, rgba(215,165,74,0) 72%);
@@ -86,7 +86,7 @@
     max-width: 34em; margin: 0 auto;
   }
 
-  /* ---------- the writing desk (question) ---------- */
+
   .desk {
     background:
       linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 30%),
@@ -122,15 +122,6 @@
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
     gap: 14px; margin-top: 22px;
   }
-  .mode { display: inline-flex; border: 1px solid rgba(215,165,74,.35); border-radius: 999px; padding: 3px; }
-  .mode label { position: relative; }
-  .mode input { position: absolute; opacity: 0; }
-  .mode span {
-    display: block; padding: 5px 14px; border-radius: 999px; cursor: pointer;
-    font: 400 .95rem var(--fell-sc); color: rgba(234,217,181,.7); transition: background .2s, color .2s;
-  }
-  .mode input:checked + span { background: var(--gold); color: var(--ink); }
-  .mode input:focus-visible + span { outline: 2px solid var(--parchment); }
   .hint { font: italic .9rem var(--fell); color: rgba(234,217,181,.5); }
 
   .examples { margin-top: 30px; text-align: center; }
@@ -143,7 +134,7 @@
   }
   .chip:hover { border-color: var(--gold); color: var(--parchment); background: rgba(215,165,74,.08); }
 
-  /* ---------- pages (answers) ---------- */
+
   #pages { margin-top: 56px; display: grid; gap: 40px; }
   .page {
     position: relative; color: var(--ink); padding: 44px 48px 30px;
@@ -160,14 +151,14 @@
     transform-origin: top center;
   }
   @keyframes unfold { from { opacity: 0; transform: perspective(900px) rotateX(-8deg) translateY(10px); } }
-  .page::after {                  /* gilt top edge */
+  .page::after {
     content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
     background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: .7;
   }
   .asked { font: italic 400 1.15rem/1.4 var(--fell); color: var(--ink-soft); margin: 0 0 18px; }
   .asked::before { content: "Asked of the book: "; font-style: normal; font-family: var(--fell-sc); }
   .answer { font: 400 1.32rem/1.75 var(--garamond); margin: 0; }
-  .answer::first-letter {         /* illuminated drop cap */
+  .answer::first-letter {
     float: left; font: 400 3.9rem/.82 var(--fell); color: var(--wax);
     padding: 8px 10px 0 0; text-shadow: 1px 1px 0 rgba(215,165,74,.6);
   }
@@ -190,7 +181,7 @@
   .src { display: grid; grid-template-columns: 74px 1fr; gap: 16px; align-items: start;
          padding: 10px; margin: -10px; border-radius: 4px; transition: background .4s; }
   .src.glow { background: rgba(215,165,74,.28); }
-  .seal {                          /* wax seal bearing the page number */
+  .seal {
     width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center;
     background: radial-gradient(circle at 35% 30%, #A43545, var(--wax) 55%, #4E121B);
     color: #F3DCC0; text-align: center; line-height: 1;
@@ -210,7 +201,7 @@
     margin-top: 24px; text-align: center; font: italic .9rem var(--fell); color: var(--ink-soft);
   }
 
-  /* refusal: the pages stay blank */
+
   .page.blank { text-align: center; }
   .page.blank .closed { margin: 6px auto 14px; color: var(--ink-soft); }
   .page.blank h2 { font: 400 1.7rem var(--fell); margin: 0 0 6px; }
@@ -220,7 +211,7 @@
   .page.torn h2 { font: 400 1.4rem var(--fell); margin: 0 0 6px; color: var(--wax); }
   .page.torn p { margin: 0; }
 
-  /* ---------- quill loader ---------- */
+
   .writing { display: flex; align-items: center; gap: 22px; }
   .quill-wrap { position: relative; width: 120px; height: 60px; flex: none; }
   .ink-line {
@@ -271,7 +262,7 @@
 <main>
   <header>
     <div class="candle" aria-hidden="true"></div>
-    <h1>The Answering Book</h1>
+    <h1>Quill &amp; Query</h1>
     <div class="rule" aria-hidden="true">✦</div>
     <p class="lede">Write your question upon the page. The book answers only from its own pages and marks each one with a seal, and where its pages are silent, it will not invent.</p>
   </header>
@@ -285,10 +276,6 @@
       <button class="ask" id="ask-btn" type="submit">Ask</button>
     </div>
     <div class="under">
-      <div class="mode" role="radiogroup" aria-label="How the book searches">
-        <label><input type="radio" name="mode" value="full" checked><span>Full pipeline</span></label>
-        <label><input type="radio" name="mode" value="bm25_baseline"><span>BM25 baseline</span></label>
-      </div>
       <span class="hint">Enter to ask · Shift + Enter for a new line</span>
     </div>
   </form>
@@ -357,7 +344,6 @@ input.addEventListener("keydown", e => {
 });
 form.addEventListener("submit", e => { e.preventDefault(); ask(); });
 
-const modeName = m => m === "bm25_baseline" ? "BM25 baseline" : "full pipeline";
 const secs = ms => (ms / 1000).toFixed(1) + " s";
 
 // [1], [2] in the answer become small wax marks that point to their seal below
@@ -418,7 +404,7 @@ function answeredPage(q, data, pid) {
     renderAnswer(data.answer, pid),
     sources.length ? el("div", { class: "sources" }, sources) : "",
     el("p", { class: "colophon" },
-      `Answered from ${books.join(" and ") || "the book"} · ${data.citations.length} ${data.citations.length === 1 ? "page" : "pages"} · ${modeName(data.mode)} · ${secs(data.latency_ms)}`));
+      `Answered from ${books.join(" and ") || "the book"} · ${data.citations.length} ${data.citations.length === 1 ? "page" : "pages"} · ${secs(data.latency_ms)}`));
 }
 
 function blankPage(q, data, pid) {
@@ -432,7 +418,7 @@ function blankPage(q, data, pid) {
        </svg>`)),
     el("h2", {}, "These pages hold no answer"),
     el("p", { class: "why" }, "The book searched its pages and found nothing that answers this, so it leaves the page blank instead of guessing."),
-    el("p", { class: "colophon" }, `Refused · ${modeName(data.mode)} · ${secs(data.latency_ms)}`));
+    el("p", { class: "colophon" }, `Refused · ${secs(data.latency_ms)}`));
 }
 
 function tornPage(q, title, detail) {
@@ -445,7 +431,6 @@ function tornPage(q, title, detail) {
 async function ask() {
   const q = input.value.trim();
   if (!q || btn.disabled) return;
-  const mode = form.querySelector("input[name=mode]:checked").value;
   const pid = "p" + Date.now();
 
   const status = el("p", {}, "Turning the pages · 0 s");
@@ -472,7 +457,7 @@ async function ask() {
     const res = await fetch("/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question: q, mode }),
+      body: JSON.stringify({ question: q, mode: "full" }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {

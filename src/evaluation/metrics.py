@@ -1,40 +1,10 @@
-"""
-Pure-Python metrics for the RAG evaluation (Dev 4). No model imports, so they
-are easy to unit-test.
-
-A record is one question run through one system, as written to
-raw_outputs.jsonl by scripts/evaluate_rag.py:
-
-    {
-      "id": "a01", "question": "...", "answerable": true,
-      "gold_pages": [177], "gold_source": null, "category": "factual",
-      "system": "full", "status": "answered" | "refused",
-      "llm_status": "answered" | "refused" | null,
-      "top_score": 0.93, "answer": "...",
-      "citations": [{"id": "[1]", "document": "...", "page": 177, ...}],
-      "retrieved": [{"id": "[1]", "document": "...", "page": 177, ...}],
-      "latency_ms": 1234.5
-    }
-
-Definitions
------------
-refusal_rate          refused unanswerable / all unanswerable          (higher is better)
-false_refusal_rate    refused answerable / all answerable              (lower is better)
-answer_rate           answered answerable / all answerable
-citation_hit_rate     answered answerable questions where at least one cited
-                      page is a gold page / answered answerable       (higher is better)
-citation_precision    cited passages on a gold page / all cited passages
-                      (answered answerable questions only)
-retrieval Hit@k, MRR  gold page among the retrieved chunks / reciprocal rank of the
-                      first gold chunk (answerable questions only)
-"""
+"""Score saved answers, citations, retrieval rankings, and latency."""
 from __future__ import annotations
 
 import statistics
 from collections import defaultdict
 
 
-# ---- helpers -------------------------------------------------------------
 def _ratio(num: int, den: int) -> float | None:
     return round(num / den, 4) if den else None
 
@@ -70,7 +40,6 @@ def decide(record: dict, threshold: float | None) -> str:
     return llm_status
 
 
-# ---- end-to-end metrics ----------------------------------------------------
 def answer_metrics(records: list[dict], threshold: float | None = None) -> dict:
     answerable = [r for r in records if r["answerable"]]
     unanswerable = [r for r in records if not r["answerable"]]
@@ -134,7 +103,6 @@ def threshold_sweep(records: list[dict], thresholds: list[float]) -> list[dict]:
     return rows
 
 
-# ---- retrieval-only metrics -------------------------------------------------
 def retrieval_metrics(rankings: list[tuple[dict, list[dict]]], k: int) -> dict:
     """
     rankings: (question record, ranked list of {"page", "document"}) pairs.

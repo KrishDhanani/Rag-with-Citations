@@ -1,5 +1,5 @@
 """
-Check the gold pages in the question set against the PDFs (Dev 4).
+Check the gold pages in the question set against the PDFs.
 
 For every answerable question it opens the gold page(s) in the PDF named in
 `gold_source` and looks for the question's `answer_terms`. Every term must be
