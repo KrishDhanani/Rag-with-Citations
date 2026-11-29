@@ -37,11 +37,11 @@ def ask(client):
     return json.loads(client.complete("Who is Nicolas Flamel?", CONTEXT))
 
 
-def test_default_mode_is_fallback(monkeypatch):
+def test_default_mode_is_single(monkeypatch):
     monkeypatch.delenv("RAG_VERIFY", raising=False)
-    assert verify_mode() == "fallback"
+    assert verify_mode() == "single"
     monkeypatch.setenv("RAG_VERIFY", "nonsense")
-    assert verify_mode() == "fallback"
+    assert verify_mode() == "single"
 
 
 def test_fallback_accepts_grounded_draft_with_one_call(monkeypatch):
@@ -89,6 +89,85 @@ def test_always_mode_verifies_even_grounded_drafts(monkeypatch):
     client = client_with(GROUNDED_DRAFT, VERDICT_SUPPORTED)
     ask(client)
     assert client._chat.call_count == 2
+
+
+def test_always_rejects_unsupported_claim_even_when_quote_exists(monkeypatch):
+    monkeypatch.setenv("RAG_VERIFY", "always")
+    draft = json.dumps({
+        "status": "answered",
+        "answer": "The potion transforms people and requires powdered horn [1].",
+        "evidence": [{"citation_id": "[1]", "quote": "The potion bubbled in the cauldron."}],
+    })
+    client = client_with(draft, json.dumps({"supported": False}))
+    result = json.loads(client.complete(
+        "What is the potion?",
+        "[1] Source: book.pdf, page 163\nThe potion bubbled in the cauldron.",
+    ))
+    assert result["status"] == "refused"
+    assert client._chat.call_count == 2
+
+
+def test_single_call_maps_each_claim_to_exact_original_paragraphs(monkeypatch):
+    monkeypatch.delenv("RAG_VERIFY", raising=False)
+    client = client_with(json.dumps({"status": "answered", "claims": [
+        {"text": "Flamel is an alchemist.", "evidence_ids": ["[1]:p1"]},
+        {"text": "He made the Stone.", "evidence_ids": ["[2]:p1"]},
+    ]}))
+    result = ask(client)
+    assert result["answer"] == "Flamel is an alchemist [1]. He made the Stone [2]."
+    assert result["evidence"][0]["quote"] in CONTEXT
+    assert client._chat.call_count == 1
+
+
+def test_single_quote_matching_assigns_the_actual_source(monkeypatch):
+    monkeypatch.setenv("RAG_VERIFY", "single")
+    client = client_with(json.dumps({"status": "answered", "claims": [
+        {"text": "Flamel made the Stone.", "evidence": [
+            {"quote": "Nicolas Flamel is the only known maker of the Stone.", "citation_id": "[1]"},
+        ]},
+    ]}))
+    result = ask(client)
+    assert result["answer"] == "Flamel made the Stone [2]."
+    assert result["evidence"][0]["quote"] == "Nicolas Flamel is the only known maker of the Stone."
+    assert client._chat.call_count == 1
+
+
+def test_single_refuses_invented_quote_without_a_retry(monkeypatch):
+    monkeypatch.setenv("RAG_VERIFY", "single")
+    client = client_with(json.dumps({"status": "answered", "claims": [
+        {"text": "Flamel is a dragon keeper.", "evidence": [
+            {"quote": "Nicolas Flamel keeps dragons in Devon."},
+        ]},
+    ]}))
+    assert ask(client)["status"] == "refused"
+    assert client._chat.call_count == 1
+
+
+
+
+@pytest.mark.parametrize("reference, status", [("[1]:p1", "answered"),
+                                               ("[9]:p1", "refused")])
+def test_single_recovers_only_real_inline_paragraph_ids(monkeypatch, reference, status):
+    monkeypatch.setenv("RAG_VERIFY", "single")
+    client = client_with(json.dumps({"status": "answered", "claims": [
+        {"text": f"Flamel is an alchemist. {reference}"},
+    ]}))
+    assert ask(client)["status"] == status
+    assert client._chat.call_count == 1
+
+
+@pytest.mark.parametrize("claims", [
+    [], [{"text": "An answer.", "evidence_ids": ["[9]:p1"]}],
+    [{"text": "An answer.", "evidence_ids": []}],
+    [{"text": "An answer.", "evidence_ids": ["[1]:p999"]}],
+    [{"text": "An answer."}], [{"text": 42, "evidence_ids": ["[1]:p1"]}],
+    [{"text": "   ", "evidence_ids": ["[1]:p1"]}],
+])
+def test_single_call_refuses_invalid_evidence_without_retry(monkeypatch, claims):
+    monkeypatch.setenv("RAG_VERIFY", "single")
+    client = client_with(json.dumps({"status": "answered", "claims": claims}))
+    assert ask(client)["status"] == "refused"
+    assert client._chat.call_count == 1
 
 
 def test_off_mode_never_calls_verifier(monkeypatch):
