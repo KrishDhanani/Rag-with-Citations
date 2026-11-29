@@ -111,6 +111,17 @@ class RetrievalEngine:
             candidates.append({**chunk, "scene_score": float(scores[index])})
         return candidates
 
+    @staticmethod
+    def _query_variants(query):
+        """Add an identifying-description search without supplying entity facts."""
+        variants = [query]
+        match = re.fullmatch(r"\s*who\s+(?:is|was)\s+(.+?)\s*[?!.]*\s*", query, re.IGNORECASE)
+        if match:
+            subject = match[1].strip().rstrip("?!.").strip()
+            if subject:
+                variants.append(f"Identity and background of {subject}. Who is {subject}, and what are they known for?")
+        return variants
+
     def _search_queries(self, queries):
         """Fuse query variants without discarding the original question."""
         dense, sparse = None, None
@@ -142,7 +153,7 @@ class RetrievalEngine:
         query = query.strip()
         if not query or top_k <= 0:
             return {"query": query, "chunks": [], "context": "", "top_score": 0.0}
-        fused = self._search_queries([query])
+        fused = self._search_queries(self._query_variants(query))
         if use_reranker:
             # Reserve a small part of the existing budget for scene matches;
             # otherwise chunk-level fusion can discard them before reranking.

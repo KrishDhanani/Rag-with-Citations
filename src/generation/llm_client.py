@@ -4,6 +4,8 @@ import re
 
 import requests
 
+from src.diagnostics import record_event
+
 from src.generation.prompts import SYSTEM_PROMPT, build_user_prompt, SINGLE_SYSTEM_PROMPT, build_single_prompt
 from src.generation.citations import (
     parse_passages, verified_answer, evidence_options, resolve_evidence, grounded_draft,
@@ -166,6 +168,7 @@ class LLMClient:
         )
         response.raise_for_status()
         completion = response.json()
+        record_event("ollama_response", model=self.model, response=completion)
         content = completion.get("message", {}).get("content")
         if completion.get("done") and completion.get("done_reason") == "stop" and content:
             return content

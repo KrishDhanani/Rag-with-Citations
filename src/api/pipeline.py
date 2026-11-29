@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Callable
+
+from src.diagnostics import question_log, record_event
 
 MODES = ("full", "bm25_baseline")
 
@@ -73,6 +75,12 @@ class RAGPipeline:
         return self.retriever.retrieve(question)
 
     def ask(self, question: str, mode: str = "full", *, apply_threshold: bool = True) -> AskResult:
+        with question_log(question, mode):
+            result = self._ask(question, mode, apply_threshold=apply_threshold)
+            record_event("result", **asdict(result))
+            return result
+
+    def _ask(self, question: str, mode: str = "full", *, apply_threshold: bool = True) -> AskResult:
         """
         apply_threshold=False is for the evaluation: the LLM answers every
         question regardless of the retrieval score, and the threshold is applied
@@ -81,6 +89,9 @@ class RAGPipeline:
         """
         start = time.perf_counter()
         retrieval = self.retrieve(question, mode)
+        record_event("retrieval", top_score=retrieval.get("top_score"),
+                     threshold=self.threshold, apply_threshold=apply_threshold,
+                     chunks=retrieval["chunks"], context=retrieval["context"])
 
         if apply_threshold or mode != "full":
             generator = self.generator
