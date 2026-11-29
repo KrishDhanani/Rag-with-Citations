@@ -22,7 +22,7 @@ DENSE_TOP_K = 50      # candidates taken from vector search (12k chunks in 7 boo
 SPARSE_TOP_K = 50     # candidates taken from BM25
 RRF_K = 60            # constant from the RRF paper (Cormack et al., 2009)
 RERANK_TOP_N = 50     # how many fused candidates go to the cross-encoder
-FINAL_TOP_K = 5       # chunks handed to the generator
+FINAL_TOP_K = 3       # full retrieval sends this many distinct full pages
 
 
 def require_vector_store():

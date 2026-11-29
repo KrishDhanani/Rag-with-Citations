@@ -9,7 +9,7 @@ from typing import Callable
 MODES = ("full", "bm25_baseline")
 
 DEFAULT_MODEL = os.getenv("RAG_LLM_MODEL", "qwen2.5:7b-instruct")
-DEFAULT_THRESHOLD = float(os.getenv("RAG_REFUSAL_THRESHOLD", "0.5"))
+DEFAULT_THRESHOLD = float(os.getenv("RAG_REFUSAL_THRESHOLD", "0.4"))
 # Threshold used when we want the LLM decision for every question
 # (see RAGPipeline.ask(..., apply_threshold=False)). Must be > 0 for Dev 3's check.
 _NO_THRESHOLD = 1e-9

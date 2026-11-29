@@ -143,9 +143,6 @@ class RetrievalEngine:
         if not query or top_k <= 0:
             return {"query": query, "chunks": [], "context": "", "top_score": 0.0}
         fused = self._search_queries([query])
-        # Rank more than top_k candidates: page expansion merges chunks from the
-        # same page, so the next-best pages refill the slots and the generator
-        # still receives top_k different pages.
         if use_reranker:
             # Reserve a small part of the existing budget for scene matches;
             # otherwise chunk-level fusion can discard them before reranking.
@@ -157,10 +154,11 @@ class RetrievalEngine:
             ranked = self.reranker.rerank(query, candidates, config.RERANK_TOP_N)
         else:
             ranked = fused[:config.RERANK_TOP_N]
+        # Merge matches on the same page and send the top distinct full pages.
         selected = self._expand_pages(ranked)[:top_k]
         chunks = tag_citations(selected)
         return {"query": query, "chunks": chunks, "context": build_context(chunks),
-                "top_score": chunks[0].get("confidence") if chunks else 0.0}
+                "top_score": ranked[0].get("confidence") if ranked else 0.0}
 
 
 if __name__ == "__main__":
