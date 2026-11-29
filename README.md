@@ -1,8 +1,13 @@
-# Quill & Query
+# Quill and Queries
 
-Local question answering over seven Harry Potter books, with citations to original PDF pages. The web interface uses the full retrieval pipeline and displays the supporting passages.
+*Seven books. One enchanted desk. A source behind every citation.*
 
-## Setup
+Welcome to **Quill and Queries**, a local Harry Potter book assistant for curious witches, wizards, and Muggles alike. Ask a question, follow the quill through the library, and inspect the original PDF passages behind its answer.
+
+The atmosphere is magical; the machinery is practical: hybrid retrieval, a cross-encoder reranker, and local Ollama generation. When the supplied evidence is insufficient, the quill is instructed to leave the answer unwritten.
+
+
+## Gather your supplies
 
 Use Python 3.12 and Ollama. Run commands from the repository root.
 
@@ -14,7 +19,7 @@ ollama pull qwen2.5:7b-instruct
 ```
 
 On macOS/Linux, activate the environment with `source .venv/bin/activate`.
-Keep Ollama running. If the active index already exists, skip ingestion.
+Keep Ollama running. If your library already has an active index, skip ingestion and open the desk.
 
 To build or update the index:
 
@@ -25,15 +30,15 @@ python -m scripts.ingest_data
 
 The smaller model selects source phrases during ingestion; Qwen2.5 answers questions. No OpenAI API key is required. Retrieval models download from Hugging Face on first use.
 
-## Web interface
+## Open the enchanted desk
 
 ```powershell
 python -m uvicorn src.api.main:app --reload
 ```
 
-Open [Quill & Query](http://127.0.0.1:8000/) or [API documentation](http://127.0.0.1:8000/docs). Models load once at startup.
+Open [Quill and Queries](http://127.0.0.1:8000/) or [API documentation](http://127.0.0.1:8000/docs). Models load once at startup.
 
-## Command line
+## Ask through the terminal
 
 ```powershell
 python -m scripts.ask
@@ -42,7 +47,7 @@ python -m scripts.ask "Who is Nicolas Flamel?"
 
 Type `exit` to close the interactive session. The CLI accepts `--model` and `--threshold`.
 
-## How it works
+## Behind the enchantment
 
 1. Parse PDF text into paragraph chunks of up to 180 embedding tokens, with up to 30 tokens of overlap. Each chunk belongs to one PDF page.
 2. Add cached, source-extracted context phrases for embedding and keyword search.
@@ -52,9 +57,9 @@ Type `exit` to close the interactive session. The CLI accepts `--model` and `--t
 
 Defaults: `qwen2.5:7b-instruct`, `RAG_VERIFY=single`, refusal threshold `0.4`. Ollama thinking is disabled. The embedding model is `all-MiniLM-L6-v2`; the reranker is `ms-marco-MiniLM-L-12-v2`.
 
-Citation validation checks source references; it does not prove that an answer follows from its evidence. Retrieval misses and factual errors remain.
+Even an enchanted quill can misread a passage. Citation validation checks source references; it does not prove that the evidence supports the answer. Retrieval misses and factual errors remain, so inspect the cited text when accuracy matters.
 
-## Corpus and indexing
+## Stock the seven-book library
 
 | Purpose | PDFs | Index |
 | --- | --- | --- |
@@ -70,7 +75,7 @@ python -m scripts.ask --data-dir src/Data1 --vector-db-dir src/NewVectorstore
 
 To add books, put separate PDFs in `src/Data1`, rerun ingestion, then restart the API/CLI. Ingestion replaces records for processed sources; deleting a PDF does not remove its indexed records. Run only one ingestion process at a time. Context descriptions are cached in `.cache/contextual`.
 
-## API
+## The service entrance: API
 
 `POST /ask` accepts:
 
@@ -84,7 +89,7 @@ The response contains `answer`, `status`, `citations`, `mode`, and `latency_ms`.
 
 Set `RAG_LLM_MODEL` and `RAG_REFUSAL_THRESHOLD` to override API defaults before startup. Legacy verification modes `fallback`, `always`, and `off` remain available; `fallback` and `always` can make a second model call.
 
-## Evaluation
+## Examine the quill: evaluation
 
 ```powershell
 python -m scripts.evaluate_rag --model qwen2.5:7b-instruct
@@ -94,7 +99,7 @@ The question set contains **39 answerable and 20 unanswerable questions**. Repor
 
 The saved [final Qwen2.5 run](eval/results/2026-11-29_19-28/summary.md) averaged 3.62 seconds per full-pipeline question, refused all 20 unanswerable questions, and falsely refused 4 of 39 answerable questions. A manual review counted 48/59 satisfactory responses, including correct refusals. This is a review of one run, not a guarantee of answer accuracy; citation metrics measure something different.
 
-## Team
+## The keepers of the library
 
 | Developer | Responsibility |
 | --- | --- |
