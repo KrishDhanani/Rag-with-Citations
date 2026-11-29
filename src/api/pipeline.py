@@ -1,20 +1,4 @@
-"""
-Glue between the API / evaluation and the team's modules (Dev 4).
 
-Two systems are exposed with the same interface:
-
-    full           dense + BM25 -> RRF -> cross-encoder rerank -> score threshold
-                   -> grounded LLM answer with validated citations   (Dev 2 + Dev 3)
-    bm25_baseline  BM25 top-k -> the same LLM prompt and citation validation.
-                   BM25 scores are not calibrated, so there is no score threshold:
-                   the baseline can only refuse through the LLM itself.
-
-The baseline is what the brief asks for ("a BM25 baseline for comparison").
-Both systems use the same generator, so any difference comes from retrieval.
-
-Heavy models are imported lazily, so the API tests and the metric tests run
-without torch / chromadb.
-"""
 from __future__ import annotations
 
 import os
