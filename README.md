@@ -6,9 +6,6 @@ Welcome to **Quill and Queries**, a local Harry Potter book assistant for curiou
 
 The atmosphere is magical; the machinery is practical: hybrid retrieval, a cross-encoder reranker, and local Ollama generation. When the supplied evidence is insufficient, the quill is instructed to leave the answer unwritten.
 
-**Repository name:** `quill-and-queries`
-
-**Description:** A wizarding-world book assistant powered by local RAG, with answers grounded in seven Harry Potter books and inspectable PDF citations.
 
 ## Gather your supplies
 
