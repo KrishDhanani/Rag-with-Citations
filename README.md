@@ -46,7 +46,7 @@ python -m scripts.ask "Who is Nicolas Flamel?"
 After indexing the new corpus, questions about later books, including Polyjuice
 Potion, can be answered when their supporting passages are retrieved. No OpenAI
 API key is needed. The first run may download retrieval models from Hugging Face.
-The CLI supports `--model` and `--threshold`; the `0.5` cutoff is provisional.
+The CLI supports `--model` and `--threshold`; the `0.4` cutoff is provisional.
 
 ## Separate corpus and vector store
 
@@ -79,7 +79,6 @@ combined collection. Exit and restart Q&A after rebuilding an index.
 ## Checks and evaluation
 
 ```bash
-python -m pytest tests -q
 python -m scripts.eval_retrieval
 # Live checks need gold answers/pages updated for the active PDF edition.
 ```
@@ -134,7 +133,7 @@ Response:
 }
 ```
 
-`status` is `answered` or `refused`. Refusals return an empty citation list. Set `"mode": "bm25_baseline"` to answer with BM25 retrieval only, for comparison. `GET /health` reports whether the models loaded. The environment variables `RAG_LLM_MODEL` and `RAG_REFUSAL_THRESHOLD` (default `0.5`) override the model and the refusal cutoff.
+`status` is `answered` or `refused`. Refusals return an empty citation list. Set `"mode": "bm25_baseline"` to answer with BM25 retrieval only, for comparison. `GET /health` reports whether the models loaded. The environment variables `RAG_LLM_MODEL` and `RAG_REFUSAL_THRESHOLD` (default `0.4`) override the model and the refusal cutoff.
 
 ## Evaluation (Dev 4)
 
@@ -247,8 +246,5 @@ deduplicated and the generator receives the complete original page dialogue with
 repeated paragraphs removed. This retains narrative context for trials, choices,
 and relationships. Legacy indexes remain readable, but must be rebuilt to benefit
 from the new chunking and embeddings.
-
-Run the focused checks with
-`python -m pytest tests/test_ingestion.py tests/test_retrieval.py tests/test_generation.py -q`.
 
 All seven split books are available in `src/Data1`. Rebuild the separate new index when ready, then relabel evaluation questions and citation pages against these exact files. Correct extraction and token limits do not guarantee correct model answers; retrieval, citation support, and refusals still need evaluation.

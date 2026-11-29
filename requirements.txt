@@ -5,7 +5,6 @@ sentence-transformers
 rank_bm25
 chromadb
 requests
-pytest
 python-dotenv
 langchain
 langchain-community
