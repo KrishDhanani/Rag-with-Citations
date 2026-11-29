@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import argparse
@@ -105,6 +104,11 @@ def run_retrieval_ablation(pipeline, questions: list[dict], k: int) -> dict:
             q, reciprocal_rank_fusion(r.dense.search(q, config.DENSE_TOP_K),
                                       r.sparse.search(q, config.SPARSE_TOP_K))[:config.RERANK_TOP_N],
             k),
+        # what the generator really receives: reranked, expanded to full pages,
+        # one entry per page
+        "pages sent to LLM": lambda q: [
+            {"metadata": {"page": c["page"], "source": c["document"]}}
+            for c in r.retrieve(q, top_k=k)["chunks"]],
     }
     scored = [q for q in questions if q["answerable"] and q.get("gold_pages")]
     results = {}
@@ -213,7 +217,11 @@ def main(argv=None):
                         help="only N questions, half answerable and half unanswerable (quick test)")
     parser.add_argument("--skip-retrieval", action="store_true",
                         help="skip the retrieval-only ablation")
+    parser.add_argument("--retrieval-only", action="store_true",
+                        help="only the retrieval ablation, no LLM (fast, no Ollama needed)")
     args = parser.parse_args(argv)
+    if args.retrieval_only:
+        args.systems, args.skip_retrieval = [], False
 
     questions = load_questions(args.questions)
     if args.limit:

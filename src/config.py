@@ -18,10 +18,10 @@ EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 CONTEXT_MODEL = os.getenv("CONTEXT_MODEL", "qwen3:1.7b")
 
-DENSE_TOP_K = 20      # candidates taken from vector search
-SPARSE_TOP_K = 20     # candidates taken from BM25
+DENSE_TOP_K = 50      # candidates taken from vector search (12k chunks in 7 books)
+SPARSE_TOP_K = 50     # candidates taken from BM25
 RRF_K = 60            # constant from the RRF paper (Cormack et al., 2009)
-RERANK_TOP_N = 20     # how many fused candidates go to the cross-encoder
+RERANK_TOP_N = 50     # how many fused candidates go to the cross-encoder
 FINAL_TOP_K = 5       # chunks handed to the generator
 
 

@@ -120,3 +120,25 @@ def test_balanced_subset_mixes_answerable_and_unanswerable():
     picked = balanced_subset(qs, 6)
     assert [q["id"] for q in picked] == ["a0", "u0", "a1", "u1", "a2", "u2"]
     assert len(balanced_subset(qs, 20)) == 8
+
+def test_retrieval_ablation_includes_pages_sent_to_llm():
+    """Ablation scores every variant, including the pages the generator receives."""
+    from types import SimpleNamespace
+    from scripts.evaluate_rag import run_retrieval_ablation
+
+    gold = {"metadata": {"page": 7, "source": "book.pdf"}, "chunk_id": "g", "text": "gold"}
+    other = {"metadata": {"page": 1, "source": "book.pdf"}, "chunk_id": "o", "text": "other"}
+    search = lambda q, k: [other, gold]
+    retriever = SimpleNamespace(
+        dense=SimpleNamespace(search=search),
+        sparse=SimpleNamespace(search=search),
+        reranker=SimpleNamespace(rerank=lambda q, cands, k: [gold, other][:k]),
+        retrieve=lambda q, top_k: {"chunks": [{"page": 7, "document": "book.pdf"}]},
+    )
+    questions = [{"id": "a1", "question": "q", "answerable": True,
+                  "gold_pages": [7], "gold_source": "book.pdf"}]
+    result = run_retrieval_ablation(SimpleNamespace(retriever=retriever), questions, k=5)
+    assert set(result) == {"dense", "bm25", "hybrid (RRF)", "hybrid + rerank", "pages sent to LLM"}
+    assert result["pages sent to LLM"]["mrr@5"] == 1.0
+    assert result["hybrid + rerank"]["mrr@5"] == 1.0
+    assert result["dense"]["mrr@5"] == 0.5
