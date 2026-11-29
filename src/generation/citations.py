@@ -3,7 +3,13 @@ import re
 import unicodedata
 
 
+# Paragraph IDs such as "[1]:p13", "[1:p13]" or "[1] : p13" are internal
+# evidence handles. In answer text they only mean "source [1]".
+PARAGRAPH_REF = r"\[(\d+)\s*(?::\s*p\d+\s*\]|\]\s*:\s*p\d+)"
+
+
 def normalize_citations(answer):
+    answer = re.sub(PARAGRAPH_REF, r"[\1]", answer)
     return re.sub(
         r"\[([0-9]+(?:\s*,\s*[0-9]+)+)\]",
         lambda match: " ".join(f"[{number.strip()}]" for number in match[1].split(",")),
@@ -84,13 +90,59 @@ def resolve_evidence(verdict, options):
 MIN_QUOTE_WORDS = 4
 
 
+_UNITS = {w: i for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen "
+    "fourteen fifteen sixteen seventeen eighteen nineteen".split())}
+_TENS = {w: 10 * i for i, w in enumerate(
+    "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()) if w != "_"}
+_SCALES = {"hundred": 100, "thousand": 1000}
+
+
+def _numbers_to_digits(words):
+    """Write spelled-out numbers as digits: 'seven hundred and thirteen' -> '713',
+    'twenty one' -> '21'. Separate numbers stay separate ('one two' -> '1 2');
+    other words are unchanged."""
+    out, i = [], 0
+    while i < len(words):
+        if words[i] not in _UNITS and words[i] not in _TENS:
+            out.append(words[i])
+            i += 1
+            continue
+        total, current, prev, j = 0, 0, None, i
+        while j < len(words):
+            w = words[j]
+            if w in _UNITS and prev in (None, "scale", "and") or (
+                    w in _UNITS and prev == "tens" and _UNITS[w] < 10):
+                current += _UNITS[w]
+                prev = "unit"
+            elif w in _TENS and prev in (None, "scale", "and"):
+                current += _TENS[w]
+                prev = "tens"
+            elif w in _SCALES and prev in ("unit", "tens"):
+                current = current * _SCALES[w] if w == "hundred" else current
+                if w == "thousand":
+                    total, current = total + current * 1000, 0
+                prev = "scale"
+            elif (w == "and" and prev == "scale" and j + 1 < len(words)
+                  and (words[j + 1] in _UNITS or words[j + 1] in _TENS)):
+                prev = "and"
+            else:
+                break
+            j += 1
+        out.append(str(total + current))
+        i = j
+    return out
+
+
 def _loose(text):
     """Text for quote matching: same words in the same order, ignoring case,
-    punctuation, curly vs straight quotes, and hyphens split across PDF lines."""
+    punctuation, curly vs straight quotes, hyphens split across PDF lines, and
+    whether numbers are written as words or digits."""
     text = unicodedata.normalize("NFKC", text).replace("\u00ad", "")
     text = re.sub(r"(\w)-\s+(\w)", r"\1\2", text)   # "Sorcer- er's" -> "Sorcerer's"
-    text = re.sub(r"[^\w\s]", "", text.lower())
-    return " ".join(text.split())
+    text = re.sub(r"(?<=[a-z])-(?=[a-z])", " ", text.lower())  # "twenty-one" -> "twenty one"
+    text = re.sub(r"[^\w\s]", "", text)
+    return " ".join(_numbers_to_digits(text.split()))
 
 
 MAX_GAP_WORDS = 5
