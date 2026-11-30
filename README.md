@@ -63,47 +63,14 @@ The diagram shows the default `full` API pipeline. The terminal CLI calls the pi
 
 ```mermaid
 flowchart LR
-    question["You ask a question<br/>Web UI or API client"]
-    api["API: POST /ask<br/>routes.py → pipeline.py"]
-    dense["Meaning search<br/>all-MiniLM-L6-v2 + Chroma<br/>Top 50 matches per query"]
-    sparse["Word search<br/>BM25 — no language model<br/>Top 50 matches per query"]
-    fusion["Merge with reciprocal rank fusion<br/>Combine dense, keyword, and query-variant rankings"]
-    scene["Scene search<br/>BM25 over neighboring pages in the same section<br/>Reserve up to 10 candidate slots"]
-    rerank["Cross-encoder reranker<br/>ms-marco-MiniLM-L-12-v2<br/>Score up to 50 candidates"]
-    pages["Expand ranked matches<br/>Top 3 distinct full pages<br/>Remove repeated paragraphs and attach source IDs"]
-    gate{"Nonempty context and valid<br/>best relevance score ≥ 0.4?<br/>generator.py → refusal.py"}
-    llm["Local Ollama: qwen2.5:7b-instruct<br/>Select evidence paragraph IDs and answer<br/>One model call by default"]
-    check{"Valid answer structure,<br/>source evidence, and citation IDs?<br/>llm_client.py + citations.py + generator.py"}
-    refuse["Refuse<br/>Insufficient or invalid evidence<br/>No citations"]
-    answer["Answer + citations as JSON<br/>Document, PDF page, section, and supporting snippet"]
-    ui["API returns the result to the UI or client"]
-
-    question --> api
-    api --> dense
-    api --> sparse
-    api --> scene
-    dense --> fusion
-    sparse --> fusion
-    fusion --> rerank
-    scene --> rerank
-    rerank --> pages
-    pages --> gate
-    gate -->|Yes| llm
-    gate -->|No| refuse
-    llm --> check
-    check -->|Yes| answer
-    check -->|No or model refuses| refuse
-    answer --> ui
-    refuse --> ui
-
-    classDef neutral fill:#f1efe7,stroke:#b8b4a8,color:#292929;
-    classDef search fill:#e0f4ed,stroke:#73b6a3,color:#064e3b;
-    classDef process fill:#eeecff,stroke:#a49cdd,color:#3730a3;
-    classDef refusal fill:#fcece6,stroke:#d9a08c,color:#9a3412;
-    class question,gate,answer,ui neutral;
-    class dense,scene,rerank,llm search;
-    class api,sparse,fusion,pages,check process;
-    class refuse refusal;
+    Q[Question] --> S["Hybrid search<br/>Dense + BM25 + scenes"]
+    S --> R["Rerank<br/>Top 3 pages"]
+    R --> G{"Score ≥ 0.4?"}
+    G -->|Yes| L["Qwen2.5<br/>Answer + evidence"]
+    G -->|No| F[Refuse]
+    L --> V{Valid citations?}
+    V -->|Yes| A[Answer + citations]
+    V -->|No or model refuses| F
 ```
 
 The relevance score is a sigmoid-transformed reranker output, not a calibrated probability of correctness. A refusal can mean retrieval or validation failed; it does not establish that the answer is absent from the books.
