@@ -57,6 +57,57 @@ Type `exit` to close the interactive session. The CLI accepts `--model` and `--t
 
 Defaults: `qwen2.5:7b-instruct`, `RAG_VERIFY=single`, refusal threshold `0.4`. Ollama thinking is disabled. The embedding model is `all-MiniLM-L6-v2`; the reranker is `ms-marco-MiniLM-L-12-v2`.
 
+### Question-to-answer flow
+
+The diagram shows the default `full` API pipeline. The terminal CLI calls the pipeline directly, without an HTTP request.
+
+```mermaid
+flowchart TD
+    question["You ask a question<br/>Web UI or API client"]
+    api["API: POST /ask<br/>routes.py → pipeline.py"]
+    dense["Meaning search<br/>all-MiniLM-L6-v2 + Chroma<br/>Top 50 matches per query"]
+    sparse["Word search<br/>BM25 — no language model<br/>Top 50 matches per query"]
+    fusion["Merge with reciprocal rank fusion<br/>Combine dense, keyword, and query-variant rankings"]
+    scene["Scene search<br/>BM25 over neighboring pages in the same section<br/>Reserve up to 10 candidate slots"]
+    rerank["Cross-encoder reranker<br/>ms-marco-MiniLM-L-12-v2<br/>Score up to 50 candidates"]
+    pages["Expand ranked matches<br/>Top 3 distinct full pages<br/>Remove repeated paragraphs and attach source IDs"]
+    gate{"Nonempty context and valid<br/>best relevance score ≥ 0.4?<br/>generator.py → refusal.py"}
+    llm["Local Ollama: qwen2.5:7b-instruct<br/>Select evidence paragraph IDs and answer<br/>One model call by default"]
+    check{"Valid answer structure,<br/>source evidence, and citation IDs?<br/>llm_client.py + citations.py + generator.py"}
+    refuse["Refuse<br/>Insufficient or invalid evidence<br/>No citations"]
+    answer["Answer + citations as JSON<br/>Document, PDF page, section, and supporting snippet"]
+    ui["API returns the result to the UI or client"]
+
+    question --> api
+    api --> dense
+    api --> sparse
+    api --> scene
+    dense --> fusion
+    sparse --> fusion
+    fusion --> rerank
+    scene --> rerank
+    rerank --> pages
+    pages --> gate
+    gate -->|Yes| llm
+    gate -->|No| refuse
+    llm --> check
+    check -->|Yes| answer
+    check -->|No or model refuses| refuse
+    answer --> ui
+    refuse --> ui
+
+    classDef neutral fill:#f1efe7,stroke:#b8b4a8,color:#292929;
+    classDef search fill:#e0f4ed,stroke:#73b6a3,color:#064e3b;
+    classDef process fill:#eeecff,stroke:#a49cdd,color:#3730a3;
+    classDef refusal fill:#fcece6,stroke:#d9a08c,color:#9a3412;
+    class question,gate,answer,ui neutral;
+    class dense,scene,rerank,llm search;
+    class api,sparse,fusion,pages,check process;
+    class refuse refusal;
+```
+
+The relevance score is a sigmoid-transformed reranker output, not a calibrated probability of correctness. A refusal can mean retrieval or validation failed; it does not establish that the answer is absent from the books.
+
 Even an enchanted quill can misread a passage. Citation validation checks source references; it does not prove that the evidence supports the answer. Retrieval misses and factual errors remain, so inspect the cited text when accuracy matters.
 
 ## Stock the seven-book library
