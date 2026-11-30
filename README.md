@@ -62,7 +62,7 @@ Defaults: `qwen2.5:7b-instruct`, `RAG_VERIFY=single`, refusal threshold `0.4`. O
 The diagram shows the default `full` API pipeline. The terminal CLI calls the pipeline directly, without an HTTP request.
 
 ```mermaid
-flowchart TD
+flowchart LR
     question["You ask a question<br/>Web UI or API client"]
     api["API: POST /ask<br/>routes.py → pipeline.py"]
     dense["Meaning search<br/>all-MiniLM-L6-v2 + Chroma<br/>Top 50 matches per query"]
